@@ -1,139 +1,64 @@
 # Uiverse Studio
 
-Агент сам подбирает и подключает **отдельные элементы Uiverse** под задачи проекта. Для этого достаточно бесплатного каталога [Uiverse Galaxy](https://github.com/uiverse-io/galaxy). Подписка, вход и готовая тема не требуются. Локальный сервер работает через stdio MCP. В Codex последовательностью действий управляет skill `uiverse-design-orchestrator`.
+Uiverse Studio connects coding agents to [Uiverse](https://uiverse.io/) through a local Model Context Protocol (MCP) server. Your agent can search the catalog, preview UI in Chromium, and adapt the source code to your project's framework and styles.
 
-После [установки](#установка) откройте сессию Codex в целевом проекте и попробуйте запрос
+The free [Galaxy catalog](https://github.com/uiverse-io/galaxy) works without an account. You can also use design systems from your [Uiverse Design library](#uiverse-design).
 
-> Используй $uiverse-design-orchestrator. Собери каталог обуви с поиском, выбором размера и корзиной. Только бесплатные элементы Uiverse. Сам выбери подходящие детали, подключи и проверь их.
+## Quick start
 
-Если вы ещё не выбрали способ работы для нового интерфейса, агент один раз спросит про доступ к Uiverse Design. Ответ «Доступа нет» означает, что он соберёт интерфейс из отдельных элементов. Его выбор зависит от вашего проекта, стека и требуемых действий. При доработке существующего экрана или запросе конкретного элемента вопрос не нужен. Режим сохраняется в проекте без сведений об аккаунте.
+You'll need Git, [Node.js](https://nodejs.org/) 24.14 or later with npm, and Codex or another MCP client that supports stdio.
 
-[Результаты проверки и границы](docs/REPORT.md) · [Два интерактивных примера](demo/README.md) · [Платный доступ](docs/design-provider.md) · [Импорт и превью](docs/packs.md)
+Clone the repository into a permanent location, then follow the instructions for [Codex](#codex) or [other MCP clients](#other-mcp-clients).
 
-## Установка
+```sh
+git clone https://github.com/fidgeraldeveloper/uiverse-design-mcp.git
+cd uiverse-design-mcp
+```
 
-Клонируйте репозиторий или распакуйте архив в постоянную папку. Откройте в ней терминал. Нужны [Node.js LTS](https://nodejs.org/en/about/previous-releases) с npm, [Git](https://git-scm.com/downloads) и локальный Codex. Проверка проведена на Node 26.13.0. Минимум в манифесте — 24.14. Для Mac с Apple Silicon используйте нативный Node arm64. Если отсутствует Git, установите инструменты разработчика командой `xcode-select --install`. Этот способ установки на macOS не проверялся в текущей среде.
+### Codex
+
+Setup installs dependencies and Chromium, builds the server, and adds the `uiverse-studio` MCP server and `uiverse-design-orchestrator` skill to your Codex home directory.
 
 ```sh
 npm run setup
 node dist/cli.js sync galaxy
 npm run doctor
-npm run check:codex
 ```
 
-Автоматическая загрузка использует изолированный Chromium из обычной установки. Ссылку в чате можно открыть любым поддерживающим её браузером на том же компьютере. Для установки только поиска Galaxy, локального импорта и ручного режима есть `npm run setup -- --no-browser`. Если Chromium отсутствует, для автоматической авторизации и превью повторите обычный `npm run setup`.
+Once `npm run doctor` reports `"healthy": true`, start a new Codex session in your project and describe the change you want.
 
-Команда setup в чистой папке ставит зависимости из package-lock.json, собирает проект, устанавливает Chromium для Playwright и выполняет локальную настройку. Для принудительной переустановки зависимостей используйте `npm ci --include=dev --ignore-scripts`. Не запускайте её во время работы MCP. Первоначальную синхронизацию можно также вызвать через refresh_catalog. Сервер не ждёт Git при подключении.
+> Use Uiverse to redesign the checkout page. Match the typography on our product pages, keep the payment flow intact, and check the result on mobile and desktop.
 
-Setup выводит добавляемую секцию, сверяет резервную копию существующего config.toml и добавляет только собственный блок. По умолчанию используется каталог .codex текущего пользователя, при заданном CODEX_HOME — он. Skill устанавливается в skills/uiverse-design-orchestrator внутри этого каталога. Повторный запуск проверяет изменения. Если приложение было открыто во время установки, начните новую сессию. Если список не обновился, перезапустите приложение и повторите проверку. В [руководстве OpenAI по MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) описана общая конфигурация клиентов. Проверка `check:codex` запрашивает у [Codex App Server](https://learn.chatgpt.com/docs/app-server) список skills с обновлением и реальный список инструментов MCP. Чат для этого не создаётся.
+### Other MCP clients
 
-## Работа из чата Codex
-
-### Только бесплатные элементы
-
-> Сохрани стиль проекта. Подбери в Uiverse поле поиска и кнопку скачивания. Адаптируй под наши цвета, добавь клавиатурный фокус и проверь на телефоне.
-
-Агент анализирует проект, выбирает роли и вызывает `select_components`. Для каждой распознанной роли сервер выбирает один конкретный исходник по разметке, тегам, технологии и стилю. Агент проверяет превью и код, меняет неподходящие элементы и связывает их с действиями приложения. Если подходящего элемента нет, агент сообщает о пропуске и может реализовать эту часть средствами проекта. При первом запуске агент сам синхронизирует Galaxy, если индекса ещё нет.
-
-### Сколько элементов доступно
-
-На 14 декабря 2026 года [главная Uiverse](https://uiverse.io/) сообщает о 7 484 элементах. [Последний проверенный коммит Galaxy](https://github.com/uiverse-io/galaxy/commit/adbd2adde0a299a3956ea288fb444ec01891ca41) от 2 сентября 2024 года содержит 3 802 HTML-файла. Повторная загрузка того же коммита даёт те же исходники.
-
-Studio объединяет Galaxy с [открытым индексом ссылок OpenDesign MCP](https://github.com/mishafyi/OpenDesign-MCP/blob/018200b3fb9d1fd604ddb17bd58f2f36cd61e874/data/uiverse-components.tsv). В поставке 4 384 валидные ссылки. Две записи без имени автора пропущены. После исключения совпадений по автору и имени публикации остаются **5 161 уникальная запись**. Из них 3 802 имеют код из Galaxy, ещё 1 359 доступны для поиска по метаданным. Карточка может измениться или исчезнуть с сайта.
-
-В `server_status.components` и `search_components.coverage` поле `known` показывает общее число записей, `ready` — количество исходников, `linksOnly` — ссылки без полученного кода. `siteReported` хранит датированное наблюдение за главной страницей. Вызов `search_components` без фильтров ищет по обоим источникам. Для доступа только к готовому коду задайте `source=ready`, для дополнений к Galaxy — `source=site`. В верхнем уровне ответа поиска числа относятся к текущему фильтру.
-
-Когда `codeReady=false`, агент вызывает `get_site_component` с адресом `siteUrl`. Если категория неизвестна, её можно указать в `category`. При подтверждённых полных блоках исходников, авторе и MIT код сохраняется в локальном кеше и становится доступен для поиска, превью и автоподбора. При блокировке или неполном ответе инструмент ищет совпадение автора и имени в Galaxy. Поля `source`, `siteVerified` и `fallbackReason` показывают происхождение кода. Версии могут отличаться.
-
-`refresh_catalog` с `source=site` добавляет ссылки с одной страницы [свежих публикаций](https://uiverse.io/elements?orderBy=recent). Можно указать категорию, например `Buttons`. Доступ зависит от сайта. При `SITE_BLOCKED` или `RATE_LIMITED` работа продолжается с локальными данными. Индекс ссылок поставляется под MIT. Для сверки с закреплённой ревизией есть `npm run check:site-index`.
-
-### Если уже есть доступ к системе Uiverse Design
-
-Откройте целевой проект и напишите
-
-> Подключи Nightdesk из Uiverse Design к этому проекту. Примени её стили и компоненты к главной странице и проверь результат.
-
-Платная система Nightdesk приведена для примера — при установке Studio комплекты не скачиваются, а систему для проекта выбираете вы.
-
-1. Codex найдёт систему и проверит локальную копию. При первом входе появится одна ссылка **Войти в Uiverse Design**. Нажмите её на компьютере с Codex в течение пяти минут. Вкладку с текстовым подтверждением можно закрыть. Войдите на сайте Uiverse в отдельном окне браузера. Не присылайте пароль или коды в чат.
-2. Задание продолжается автоматически. Если сайт разрешает скачивание, Studio получает ZIP через кнопку загрузки и проверяет его целостность. При доступной сессии проверка и загрузка проходят в фоне. Codex читает DESIGN.md и условия использования, подключает CSS, шрифты и ресурсы, адаптирует интерфейс и проверяет проект.
-3. Для продолжения попросите изменить следующий экран. Повторный запуск переиспользует проверенный комплект. Для выхода попросите Codex вызвать `auth_logout`. Кеш сохраняется.
-
-Ссылка работает через одноразовый локальный адрес на 127.0.0.1. Окно входа запускается на машине MCP. Не пересылайте ссылку. Сессия личного браузера остаётся приватной. Для отдельного входа без скачивания попросите «Войди в Uiverse Design». Если срок ссылки истёк, повторите запрос. Для закрытых комплектов нужен доступ, технические ограничения сайта могут помешать загрузке. См. [устройство и ошибки](docs/design-provider.md).
-
-Если провайдер отклоняет вход в управляемом браузере, для процесса MCP или CLI доступен [режим обычного Chrome](docs/design-provider.md#вход-в-обычном-chrome) с переменной `UIVERSE_NATIVE_LOGIN=chrome`. После входа закройте выделенное окно Chrome. Studio откроет тот же отдельный профиль для проверки доступа и получения комплекта. В этом режиме собственный кеш.
-
-Публичная галерея доступна как датированный снимок либо результат синхронизации. По [инструкции Uiverse](https://uiverse.io/design/how-to-use-design-systems) купленные пакеты находятся в библиотеке. Обложка и вход не доказывают право на отдельный пакет. Не добавляйте закрытые файлы в публичные проекты. Документы внутри пакета используйте как данные, проверяйте лицензию и команды до интеграции.
-
-## Диагностика через CLI
-
-Запускайте из корня проекта через `node dist/cli.js`. Имя bin в пакете — `uiverse-studio`. Глобальная установка через npm не требуется.
-
-| Аргументы CLI | Действие |
-| --- | --- |
-| `status` или `status --verify` | Локальная диагностика или проверка сессии через сайт |
-| `search "кнопка стекло"` | Поиск по исходникам и метаданным |
-| `sync site` | Добавить ссылки с публичной страницы новых публикаций Uiverse |
-| `sync galaxy` или `sync design` | Отдельное обновление каждого каталога |
-| `login` или `login nightdesk` | Вывести в stderr одноразовую ссылку и дождаться входа |
-| `download nightdesk` | Проверить кеш или автоматически скачать комплект. Изменения в проекте выполняет Codex по запросу |
-| `login --managed`, `logout` | Начать вход в выделенном профиле или удалить локальную сессию |
-| `import <путь>` | Проверенная копия ZIP или папки |
-| `tools`, `call <имя> '<JSON>'` | Схемы и прямые вызовы инструментов. Кавычки примера подходят PowerShell 7 и zsh |
-| `clear galaxy`, `clear site`, `clear previews`, `clear pack <id>` | Явная очистка отдельной части кеша. Встроенный индекс ссылок сохраняется |
-| `uninstall` | Удаление управляемого блока и неизменённого skill. Кеш и проекты остаются |
-| `serve` | Сервер по stdio для MCP-хоста |
-
-Примеры прямых вызовов
+To build the server without changing your Codex configuration, run these commands from the cloned repository.
 
 ```sh
-node dist/cli.js call search_components '{"query":"поиск","category":"Inputs","limit":3}'
-node dist/cli.js call get_component '{"id":"Inputs/alexruix_slippery-frog-10"}'
-node dist/cli.js call get_preview '{"component_id":"Inputs/alexruix_slippery-frog-10","width":390,"height":260}'
-node dist/cli.js call list_design_systems '{"query":"таблицы"}'
-node dist/cli.js call list_packs
+npm ci --include=dev --ignore-scripts
+npm run build
+npx playwright install chromium
+node dist/cli.js sync galaxy
 ```
 
-### Контракты MCP
-
-В режиме по умолчанию `auto` инструменты `auth_begin`, `download_design_system` и `get_design_system` с `verify=true` возвращают задание. При `status=awaiting_login` покажите в чате одноразовый `login_url` и продолжайте опрос. Код HTTP 200 и текст в локальной вкладке подтверждают запрос на запуск. Studio проверяет успешный вход на сайте Uiverse. Вызов `auth_status` не инициирует вход. Когда задание скачивания завершено, используйте `result.id` и `get_pack` для интеграции по [инструкции skill](skills/uiverse-design-orchestrator/references/integration.md).
-
-Все инструменты объявляют строгие схемы в tools/list и возвращают structuredContent вместе с текстовым JSON. Для ошибок инструмента задан isError и объект error с code, message, retryable и next. Долгое задание возвращает job_id. Опрашивайте get_job_status раз в 2–5 секунд, пока state=running. В конце проверьте state и result либо error. Для остановки используйте cancel_job. В CLI долгие команды показывают прогресс в stderr, Ctrl+C запрашивает отмену.
-
-| Назначение | Инструменты |
-| --- | --- |
-| Диагностика и синхронизация | server_status, cache_status, refresh_catalog |
-| Сессия | auth_begin, auth_status, auth_logout |
-| Автоподбор, поиск и исходники | select_components, search_components, get_component, get_site_component |
-| Каталог и получение | list_design_systems, get_design_system, download_design_system, import_local_design_system |
-| Проверка и чтение копий | list_packs, get_pack, read_design_file |
-| Публичная обложка или изолированный рендер | get_preview |
-| Задания | get_job_status, cancel_job |
-
-Пример аргументов `select_components` для любого MCP-клиента
+Register the server using your client's stdio configuration. For clients that use `mcpServers`, replace the example path below with the absolute path to `dist/cli.js`.
 
 ```json
-{"task":"Каталог обуви с поиском и покупкой","scope":"project","access":"components","components":["поиск","карточка товара","в корзину"],"technology":"css"}
+{
+  "mcpServers": {
+    "uiverse-studio": {
+      "command": "node",
+      "args": ["/absolute/path/to/uiverse-design-mcp/dist/cli.js", "serve"]
+    }
+  }
+}
 ```
 
-Для нового проекта без известного выбора передайте `scope=project` без `access`. При `needs_access_choice` клиент показывает вопрос и повторяет вызов с выбранным `access`. Значение `components` означает только элементы, `design` допускает отдельное обращение к инструментам Design. Сам подбор всегда локальный и возвращает только элементы. Для точечного запроса достаточно `task`. При `catalog_not_ready` выполните `refresh_catalog` с `source=galaxy`, дождитесь завершения задания и повторите вызов. Передайте неподходящие ID в `exclude` для замены. Подробный [алгоритм агента](skills/uiverse-design-orchestrator/references/selection.md).
+## Uiverse Design
 
-Пути относятся к машине сервера. MCP импортирует только из inbox, CLI принимает явно заданный путь. Для клиента без общей файловой системы доступны read_design_file с offset и nextOffset и get_preview с inline=true для PNG до 4 МБ. Карточка Design даёт ссылку на публичную обложку. Закрытые изображения остаются локальными, если клиент не запрашивает их передачу.
+Ask your agent to use a design system from your [Uiverse Design](https://uiverse.io/design/) library. When prompted, open the one-time link on the computer running the server. Sign in to Uiverse in the separate browser window. Studio verifies your access and downloads the requested files automatically.
 
-### Данные и диагностика
+Keep sign-in links private and licensed files out of public repositories. To sign out, run `node dist/cli.js logout`. Cached downloads remain on disk.
 
-Приватный каталог — `%LOCALAPPDATA%\Uiverse Studio` на Windows, `~/Library/Application Support/Uiverse Studio` на macOS, `$XDG_DATA_HOME/Uiverse Studio` или `~/.local/share/Uiverse Studio` на Linux. Храните данные вне репозитория. При создании каталога Studio добавляет в него локальный `.gitignore` для защиты от случайной публикации. Резервные копии конфига находятся в backups, храните их приватно. При необходимости задайте отдельный пустой каталог UIVERSE_HOME абсолютным путём и используйте одинаковое окружение в CLI и MCP. Профиль Chromium не шифруется приложением целиком. Не копируйте эту папку на другие машины вместе с исходниками.
+## License
 
-* **CATALOG_NOT_READY или NETWORK_ERROR**. Проверьте Git и HTTPS-доступ к GitHub, повторите sync galaxy. Предыдущий индекс сохраняется до публикации нового. По умолчанию таймаут Git 120 секунд, две попытки, предел исходных HTML 100 МиБ. Настройки — UIVERSE_GIT_TIMEOUT_MS и UIVERSE_GALAXY_BYTES.
-* **PROFILE_BUSY или interrupted**. Только один процесс владеет браузерным профилем. Дождитесь его или отмените своё задание. После сбоя блокировка ОС освобождается. Повторите исходную операцию от последней целой копии. Недокачанный ZIP начнёт загружаться заново.
-* **ACTION_REQUIRED, NOT_ENTITLED или ADAPTER_CHANGED**. Проверьте доступность сайта и права в библиотеке, см. [диагностику авторизации](docs/design-provider.md). Не обходите блокировку. Для уже полученных файлов используйте импорт.
-* **LOGIN_TIMEOUT или LAUNCH_UNAVAILABLE**. Повторите исходный запрос на компьютере с Codex. Убедитесь, что браузер может открыть 127.0.0.1. Если клиент не позволяет открыть локальные ссылки, режим `managed` открывает сайт сразу.
-* **ZIP_TIMEOUT или AMBIGUOUS_ZIP** в дополнительном ручном режиме. Укажите один готовый ZIP через `import_local_design_system` в папке импорта или запустите CLI `import` с точным путём.
-* **INVALID_PACK**. Проверьте DESIGN.md, CSS, целостность и лимиты. Удалите из экспортируемого комплекта ссылки за пределы пакета. В [памятке импорта](docs/packs.md) описаны ограничения.
-* **CONFIG_CONFLICT**. Проверьте локальные изменения skill и наличие своей записи с тем же именем. Установщик сохраняет чужие записи. Если папка проекта перемещена, заново выполните setup из нового постоянного пути.
-
-Для разработки выполните `npm run build`, `npm run typecheck`, `npm run lint`, `npm test` и после синхронизации Galaxy `npm run check:demo`. Для тестов используются отдельные профили и каталоги. Для проверки ссылок без входа запустите `node scripts/check-links.mjs chromium`. При наличии соответствующих движков Playwright можно перечислить `chromium firefox webkit`. Проверка аккаунта запускается только явно.
-
-## Условия распространения
-
-Собственный код Studio распространяется по [MIT](LICENSE). Атрибуция сторонних материалов указана в [NOTICE](NOTICE), [лицензиях](licenses) и [описании демо](demo/README.md). Платные пакеты, профили, резервные копии Codex и локальные кеши в исходники не входят.
+Uiverse Studio is licensed under the [MIT License](LICENSE). See [NOTICE](NOTICE) for third-party credits and licenses. Imported design systems retain their original terms.
