@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "mode": "system",
+  "choice": {
+    "source": "demo",
+    "at": "2026-12-14T05:34:00Z",
+    "approved": false,
+    "evidence": "В задании отдельно запрошены оба демонстрационных режима."
+  },
+  "system": {
+    "id": "@primer/css",
+    "version": "22.3.4",
+    "checksum": "sha256:614e2157aed09016aac7c7773ab21b9c7863f1f1991e77ae34bbadc6f061d3b5",
+    "checksumFile": "vendor/primer.css",
+    "importSource": "local_import",
+    "packageChecksum": "sha256:d36e53408a05123b5af79f6c727c0cf46c8c9c229580168a82dc13eb2e5d35d8",
+    "source": "https://www.npmjs.com/package/@primer/css/v/22.3.4",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/primer/css/blob/main/LICENSE",
+    "localFiles": [
+      "vendor/primer.css",
+      "vendor/LICENSE",
+      "vendor/DESIGN.md",
+      "vendor/design.json",
+      "vendor/preview.html"
+    ]
+  },
+  "components": [],
+  "constraints": [
+    "Светлая тема GitHub Primer",
+    "Использовать токены Primer для цвета и состояния",
+    "Движение отключается через reduced motion"
+  ],
+  "fonts": [],
+  "lastVerifiedAt": "2026-12-14T05:50:15.800Z"
+}

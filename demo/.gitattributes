@@ -1,0 +1,4 @@
+# The import and source checks use SHA-256 of exact file bytes across platforms.
+primer/vendor/** -text
+*.woff2 binary
+*.png binary

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "mode": "custom",
+  "choice": {
+    "source": "demo",
+    "at": "2026-12-14T05:34:00Z",
+    "approved": false,
+    "evidence": "В задании отдельно запрошены оба демонстрационных режима."
+  },
+  "system": null,
+  "components": [
+    {
+      "id": "Inputs/alexruix_slippery-frog-10",
+      "query": "поиск",
+      "author": "alexruix",
+      "sourceSha256": "072c5492d74cd81cf966822621bc2ca24e569476822aa00c59c6a0439a2283b5",
+      "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+      "sourceUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/Inputs/alexruix_slippery-frog-10.html",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/LICENSE",
+      "localFiles": [
+        "theme.css",
+        "../shared/layout.js",
+        "LICENSE-Galaxy"
+      ]
+    },
+    {
+      "id": "Buttons/andrew-demchenk0_mighty-moose-66",
+      "query": "add",
+      "author": "andrew-demchenk0",
+      "sourceSha256": "cfcd2a78ffa3eef17b201e2fa7adc1181de51aab1209e2c3102b245299996a2f",
+      "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+      "sourceUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/Buttons/andrew-demchenk0_mighty-moose-66.html",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/LICENSE",
+      "localFiles": [
+        "theme.css",
+        "../shared/layout.js",
+        "LICENSE-Galaxy"
+      ]
+    },
+    {
+      "id": "Checkboxes/csemszepp_calm-grasshopper-57",
+      "query": "play",
+      "author": "csemszepp",
+      "sourceSha256": "3a4444c4357b4563623b798482eb2c37f31facf4b9bea518b61c4ff13d855867",
+      "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+      "sourceUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/Checkboxes/csemszepp_calm-grasshopper-57.html",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/uiverse-io/galaxy/blob/adbd2adde0a299a3956ea288fb444ec01891ca41/LICENSE",
+      "localFiles": [
+        "theme.css",
+        "../shared/layout.js",
+        "LICENSE-Galaxy"
+      ]
+    }
+  ],
+  "constraints": [
+    "Локальная кириллица Manrope Variable",
+    "Один акцентный плеер",
+    "Движение отключается через reduced motion"
+  ],
+  "fonts": [
+    {
+      "family": "Manrope",
+      "version": "5.3.2",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/manrope/v/5.3.2",
+      "license": "OFL-1.1",
+      "localFiles": [
+        "fonts/files/manrope-cyrillic-wght-normal.woff2",
+        "fonts/files/manrope-latin-wght-normal.woff2",
+        "fonts/LICENSE"
+      ]
+    }
+  ],
+  "lastVerifiedAt": "2026-12-14T05:50:15.800Z"
+}

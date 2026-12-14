@@ -1,0 +1,126 @@
+{
+  "checkedAt": "2026-12-14T06:32:18.8400704Z",
+  "codex": [
+    {
+      "version": "codex-cli 0.177.4",
+      "skill": [
+        {
+          "name": "uiverse-design-orchestrator",
+          "enabled": true,
+          "scope": "user"
+        }
+      ],
+      "server": {
+        "name": "uiverse-studio",
+        "title": null,
+        "version": "1.0.0",
+        "description": null,
+        "icons": null,
+        "websiteUrl": null
+      },
+      "tools": 18,
+      "linkTools": [
+        "auth_begin",
+        "auth_status",
+        "get_design_system",
+        "download_design_system"
+      ],
+      "missing": []
+    },
+    {
+      "version": "codex-cli 0.167.2",
+      "skill": [
+        {
+          "name": "uiverse-design-orchestrator",
+          "enabled": true,
+          "scope": "user"
+        }
+      ],
+      "server": {
+        "name": "uiverse-studio",
+        "title": null,
+        "version": "1.0.0",
+        "description": null,
+        "icons": null,
+        "websiteUrl": null
+      },
+      "tools": 18,
+      "linkTools": [
+        "auth_begin",
+        "auth_status",
+        "get_design_system",
+        "download_design_system"
+      ],
+      "missing": []
+    }
+  ],
+  "runtime": {
+    "node": "v26.13.0",
+    "platform": "win32",
+    "arch": "x64",
+    "git": "git version 2.56.0.windows.4",
+    "chromium": true,
+    "skill": true
+  },
+  "mcp": {
+    "server": {
+      "name": "uiverse-studio",
+      "version": "1.0.0"
+    },
+    "protocol": "2025-11-25",
+    "sdkDefault": "2025-11-25",
+    "compatible": true,
+    "tools": 18,
+    "missing": []
+  },
+  "render": {
+    "ready": true
+  },
+  "linksReady": true,
+  "galaxy": {
+    "ready": true,
+    "source": "https://github.com/uiverse-io/galaxy",
+    "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+    "total": 3802,
+    "skipped": 0,
+    "categories": {
+      "Buttons": 1231,
+      "Cards": 726,
+      "Checkboxes": 171,
+      "Forms": 180,
+      "Inputs": 226,
+      "Notifications": 23,
+      "Patterns": 103,
+      "Radio-buttons": 102,
+      "Toggle-switches": 260,
+      "Tooltips": 62,
+      "loaders": 718
+    },
+    "syncedAt": "2026-12-14T05:47:04.378Z"
+  },
+  "design": {
+    "source": "uiverse_design",
+    "mode": "snapshot",
+    "observed": "2026-12-14",
+    "indexed": 30,
+    "reportedTotal": 58,
+    "partial": true,
+    "default_mode": "auto",
+    "external_session": "unknown",
+    "auth": {
+      "status": "signed_out",
+      "authenticated": false,
+      "live": false,
+      "verifiedAt": null,
+      "issue": "CANCELLED"
+    }
+  },
+  "premium": {
+    "status": "signed_out",
+    "verifiedLive": false,
+    "entitlement": "unknown",
+    "mode": "auto",
+    "external_session": "unknown",
+    "next": "Вызовите download_design_system с ID. При первом входе откройте ссылку на компьютере с Codex."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-14T06:32:29.196Z",
+  "os": "win32",
+  "browser": "Chromium 160.0.8195.19",
+  "reports": [
+    {
+      "variant": "custom",
+      "fonts": [
+        {
+          "familyName": "Manrope ExtraLight",
+          "postScriptName": "Manrope-ExtraLight-ExtraBold",
+          "isCustomFont": true,
+          "glyphCount": 14
+        }
+      ],
+      "sizes": [
+        [
+          1440,
+          1010
+        ],
+        [
+          768,
+          1024
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          320,
+          720
+        ]
+      ],
+      "minimumStageContrast": 6.306392820314238,
+      "issues": [],
+      "scenarios": [
+        "keyboard + focus",
+        "hover + pressed",
+        "disabled + loading",
+        "reduced motion",
+        "playback + seek + mute + navigation",
+        "search + filters + empty",
+        "create + errors + WAV import + persistence",
+        "edit + archive + restore",
+        "long title + literal markup + overflow",
+        "isolated demo decision"
+      ]
+    },
+    {
+      "variant": "primer",
+      "fonts": [
+        {
+          "familyName": "Segoe UI Semibold",
+          "postScriptName": "SegoeUI-Semibold",
+          "isCustomFont": false,
+          "glyphCount": 14
+        }
+      ],
+      "sizes": [
+        [
+          1440,
+          1010
+        ],
+        [
+          768,
+          1024
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          320,
+          720
+        ]
+      ],
+      "minimumStageContrast": 5.045442359773882,
+      "issues": [],
+      "scenarios": [
+        "keyboard + focus",
+        "hover + pressed",
+        "disabled + loading",
+        "reduced motion",
+        "playback + seek + mute + navigation",
+        "search + filters + empty",
+        "create + errors + WAV import + persistence",
+        "edit + archive + restore",
+        "long title + literal markup + overflow",
+        "isolated demo decision"
+      ]
+    }
+  ]
+}

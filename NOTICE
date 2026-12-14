@@ -1,0 +1,13 @@
+Uiverse Studio
+
+Galaxy parsing in src/galaxy.ts adapts filename, tag and CSS extraction from
+Fabi-SPL/uiverse-mcp src/parse.ts, modified for multiple styles, HTML comments,
+search and source preservation. See licenses/uiverse-mcp-Apache-2.0.txt.
+
+uiverse-mcp
+Copyright 2026 Fabian Ilg
+This product includes software developed by Fabian Ilg (https://github.com/Fabi-SPL).
+
+Galaxy components are by their respective authors, Copyright (c) 2023 Uiverse.io,
+see licenses/Galaxy-MIT.txt. The catalog is downloaded separately.
+Commercial packs and other imports retain their own terms.

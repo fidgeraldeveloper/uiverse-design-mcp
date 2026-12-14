@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tgz
+*.log
+.env*
+.DS_Store
+playwright-report/
+test-results/
+coverage/
+*.sqlite*
+*.zip
+profile/
+profile-edge/
+.studio-v1
+private/

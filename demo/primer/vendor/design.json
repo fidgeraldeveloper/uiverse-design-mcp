@@ -1,0 +1,8 @@
+{
+  "name": "@primer/css",
+  "version": "22.3.4",
+  "license": "MIT",
+  "source": "https://www.npmjs.com/package/@primer/css/v/22.3.4",
+  "stylesheet": "primer.css",
+  "preview": "preview.html"
+}

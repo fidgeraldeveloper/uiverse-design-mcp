@@ -1,0 +1,78 @@
+{
+  "at": "2026-12-14T06:32:37.118Z",
+  "transport": "stdio",
+  "version": "1.0.0",
+  "kit": {
+    "source": "local_import",
+    "package": "@primer/css",
+    "version": "22.3.4",
+    "checksum": "d36e53408a05123b5af79f6c727c0cf46c8c9c229580168a82dc13eb2e5d35d8",
+    "files": 5
+  },
+  "galaxy": {
+    "commit": "adbd2adde0a299a3956ea288fb444ec01891ca41",
+    "total": 3802
+  },
+  "publicDesign": {
+    "mode": "snapshot",
+    "indexed": 30,
+    "reported": 58
+  },
+  "calls": [
+    "server_status",
+    "list_design_systems",
+    "list_packs",
+    "search_components",
+    "get_component",
+    "get_component",
+    "get_preview",
+    "search_components",
+    "get_component",
+    "get_component",
+    "get_preview",
+    "search_components",
+    "get_component",
+    "get_component",
+    "get_preview",
+    "import_local_design_system",
+    "get_job_status",
+    "get_pack",
+    "read_design_file",
+    "get_preview"
+  ],
+  "checked": [
+    {
+      "id": "Inputs/alexruix_slippery-frog-10",
+      "query": "поиск",
+      "author": "alexruix",
+      "matched": 3,
+      "sourceSha256": "072c5492d74cd81cf966822621bc2ca24e569476822aa00c59c6a0439a2283b5",
+      "preview": [
+        390,
+        240
+      ]
+    },
+    {
+      "id": "Buttons/andrew-demchenk0_mighty-moose-66",
+      "query": "add",
+      "author": "andrew-demchenk0",
+      "matched": 4,
+      "sourceSha256": "cfcd2a78ffa3eef17b201e2fa7adc1181de51aab1209e2c3102b245299996a2f",
+      "preview": [
+        390,
+        240
+      ]
+    },
+    {
+      "id": "Checkboxes/csemszepp_calm-grasshopper-57",
+      "query": "play",
+      "author": "csemszepp",
+      "matched": 1,
+      "sourceSha256": "3a4444c4357b4563623b798482eb2c37f31facf4b9bea518b61c4ff13d855867",
+      "preview": [
+        390,
+        240
+      ]
+    }
+  ]
+}

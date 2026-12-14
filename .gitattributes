@@ -1,0 +1,6 @@
+# Keep the formatter and the installed skill stable on Windows and POSIX.
+*.ts text eol=lf
+*.mjs text eol=lf
+skills/**/*.md text eol=lf
+skills/**/*.yaml text eol=lf
+*.cmd text eol=crlf

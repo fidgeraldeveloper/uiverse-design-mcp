@@ -1,0 +1,9 @@
+{
+ "compilerOptions": {
+  "target": "ES2024", "module": "NodeNext", "moduleResolution": "NodeNext",
+  "types": ["node"], "strict": true, "forceConsistentCasingInFileNames": true,
+  "rootDir": "src", "outDir": "dist", "skipLibCheck": true, "noEmitOnError": true
+ },
+ "include": ["src/**/*.ts"]
+}
+

@@ -1,0 +1,54 @@
+{
+  "name": "uiverse-studio",
+  "version": "1.0.0",
+  "description": "Local Uiverse Studio MCP and CLI for Codex",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "bin": {
+    "uiverse-studio": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "docs",
+    "licenses",
+    "LICENSE",
+    "NOTICE",
+    "setup.mjs"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
+    "check:codex": "node scripts/check-codex.mjs",
+    "check:account": "node scripts/check-account.mjs",
+    "lint": "prettier --check src test scripts setup.mjs skills/uiverse-design-orchestrator/scripts",
+    "check:demo": "node demo/verify.mjs && node demo/verify-studio.mjs",
+    "setup": "node setup.mjs",
+    "doctor": "node dist/cli.js doctor",
+    "start": "node dist/cli.js serve"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "parse5": "8.1.1",
+    "playwright": "1.66.0",
+    "postcss": "8.5.35",
+    "smol-toml": "1.9.1",
+    "tailwindcss": "3.4.19",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1",
+    "prettier": "3.10.2",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "yazl": "3.3.1"
+  }
+}

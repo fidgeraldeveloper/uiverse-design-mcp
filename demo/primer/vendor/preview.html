@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru" data-color-mode="light" data-light-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primer CSS • Образцы элементов</title>
+  <link rel="stylesheet" href="primer.css">
+  <style>
+    main { padding:24px; max-width:650px; margin:auto }
+    h1 { font-size:24px }
+    p { margin:4px 0 16px; color:var(--fgColor-muted) }
+    section { padding:16px; display:grid; gap:12px; background:var(--bgColor-muted) }
+    label { display:grid; gap:6px; min-width:0 }
+    label > .form-control, label > .form-select { width:100%; min-width:0 }
+    .controls { display:flex; flex-wrap:wrap; gap:8px }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Primer CSS</h1>
+    <p>Образцы полей и кнопок для фонотеки</p>
+    <section class="border rounded-2">
+      <label>Трек<input class="form-control" value="Медленный свет"></label>
+      <label>Этап<select class="form-select"><option>Мастеринг</option><option>Готово</option></select></label>
+      <div class="controls">
+        <button class="btn btn-primary" type="button">Сохранить</button>
+        <button class="btn" type="button">Отмена</button>
+        <button class="btn" type="button" disabled>В архив</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
