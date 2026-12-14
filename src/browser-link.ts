@@ -4,21 +4,13 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { home, setting, StudioError, type JobContext } from './core.js'
 import { getAccountId, getDesign } from './design.js'
 import { isLaunchURL } from './launch.js'
-import { gallery } from './design-snapshot.js'
+import { gallery, loginURL } from './design-snapshot.js'
 import { activeJobs, startJob, type ZipRequest } from './jobs.js'
 import { getPack, importPack, packSummary, resolveImportPath } from './packs.js'
 import { assertDir, inside, inspect, maxBytes } from './packs-files.js'
 
-// Public "Sign in to access" links use a same-card return path. Build both parts
-// from one validated slug. A supplied redirect, token or extra field is never used.
-export function loginURL(source?: string) {
-  const id =
-    typeof source === 'string' &&
-    /^https:\/\/uiverse\.io\/design\/systems\/([a-z0-9][a-z0-9_-]{0,127})\/?$/.exec(source)?.[1]
-  if (!id) return gallery
-  const path = '/systems/' + id
-  return gallery + 'systems/' + id + '?auth=1&next=' + path
-}
+export { loginURL } from './design-snapshot.js'
+
 export function externalLogin(source?: string) {
   return {
     status: 'external_login',

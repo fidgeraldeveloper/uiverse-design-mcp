@@ -11,3 +11,8 @@ This product includes software developed by Fabian Ilg (https://github.com/Fabi-
 Galaxy components are by their respective authors, Copyright (c) 2023 Uiverse.io,
 see licenses/Galaxy-MIT.txt. The catalog is downloaded separately.
 Commercial packs and other imports retain their own terms.
+
+data/site-index.tsv contains selected and validated metadata (not component
+source code) from mishafyi/OpenDesign-MCP, Copyright (c) 2026 mishafyi.
+https://github.com/mishafyi/OpenDesign-MCP/blob/018200b3fb9d1fd604ddb17bd58f2f36cd61e874/data/uiverse-components.tsv
+See licenses/opendesign-mcp-MIT.txt for the MIT license.

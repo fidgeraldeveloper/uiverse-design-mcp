@@ -354,3 +354,14 @@ export const snapshot: Catalog = {
     }
   }),
 }
+
+// Public "Sign in to access" links use a same-card return path. Build both parts
+// from one validated slug. A supplied redirect, token or extra field is never used.
+export function loginURL(source?: string) {
+  const id =
+    typeof source === 'string' &&
+    /^https:\/\/uiverse\.io\/design\/systems\/([a-z0-9][a-z0-9_-]{0,127})\/?$/.exec(source)?.[1]
+  if (!id) return gallery
+  const path = '/systems/' + id
+  return gallery + 'systems/' + id + '?auth=1&next=' + path
+}

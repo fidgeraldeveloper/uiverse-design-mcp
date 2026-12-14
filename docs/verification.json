@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-14T06:32:18.8400704Z",
+  "checkedAt": "2026-12-14T07:53:13.548782Z",
   "codex": [
     {
       "version": "codex-cli 0.177.4",
@@ -18,7 +18,7 @@
         "icons": null,
         "websiteUrl": null
       },
-      "tools": 18,
+      "tools": 20,
       "linkTools": [
         "auth_begin",
         "auth_status",
@@ -44,7 +44,7 @@
         "icons": null,
         "websiteUrl": null
       },
-      "tools": 18,
+      "tools": 20,
       "linkTools": [
         "auth_begin",
         "auth_status",
@@ -70,13 +70,25 @@
     "protocol": "2025-11-25",
     "sdkDefault": "2025-11-25",
     "compatible": true,
-    "tools": 18,
+    "tools": 20,
     "missing": []
   },
   "render": {
     "ready": true
   },
   "linksReady": true,
+  "components": {
+    "known": 5161,
+    "ready": 3802,
+    "linksOnly": 1359,
+    "galaxy": 3802,
+    "verifiedSite": 0,
+    "siteReported": {
+      "value": 7484,
+      "observed": "2026-12-14",
+      "url": "https://uiverse.io/"
+    }
+  },
   "galaxy": {
     "ready": true,
     "source": "https://github.com/uiverse-io/galaxy",
@@ -112,7 +124,7 @@
       "authenticated": false,
       "live": false,
       "verifiedAt": null,
-      "issue": "CANCELLED"
+      "issue": null
     }
   },
   "premium": {
@@ -122,5 +134,20 @@
     "mode": "auto",
     "external_session": "unknown",
     "next": "Вызовите download_design_system с ID. При первом входе откройте ссылку на компьютере с Codex."
+  },
+  "selection": {
+    "source": "galaxy",
+    "access": "components",
+    "items": [
+      "Inputs/Harsha2lucky_lovely-firefox-67",
+      "Buttons/vinodjangid07_brave-goose-29",
+      "Cards/MuhammadHasann_old-eagle-40"
+    ],
+    "previewWidths": [
+      390,
+      1100
+    ],
+    "siteVerified": false,
+    "fallbackReason": "SITE_BLOCKED"
   }
 }

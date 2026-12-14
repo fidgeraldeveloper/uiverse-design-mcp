@@ -59,8 +59,8 @@ function send(url: URL, method = 'GET', suffix = '', headers: Record<string, str
   })
 }
 
-test('Предпросмотр без перехода не запускает профиль. Ссылка не возвращает UI и работает один раз', async (t) => {
-  const { url, launch, state, headers } = await fixture(t)
+test('Предпросмотр не запускает профиль. После перехода доступен только текст подтверждения', async (t) => {
+  const { url, launch, state, headers, controller } = await fixture(t)
   for (const bad of [
     url.href + '?next=abc',
     url.href + '#token',
@@ -90,12 +90,28 @@ test('Предпросмотр без перехода не запускает �
   }
   assert.equal(state(), 'pending')
   const action = await send(url, 'GET', '', headers)
-  assert.equal(action.status, 204)
-  assert.equal(action.body, '')
+  assert.equal(action.status, 200)
+  assert.equal(action.headers['content-type'], 'text/plain; charset=utf-8')
+  assert.equal(action.body, 'Запуск принят. Войдите в Uiverse в отдельном окне. Эту вкладку можно закрыть.')
   assert.equal(action.headers.location, undefined)
   assert.match(String(action.headers['cache-control']), /no-store/)
   await launch.started
   assert.equal(state(), 'started')
+  assert.equal((await send(url)).status, 403)
+  assert.equal((await send(url, 'GET', '/other', headers)).status, 404)
+  assert.equal((await send(url, 'GET', '', headers)).body, action.body)
+  controller.abort()
+  await assert.rejects(send(url, 'GET', '', headers), { code: /^ECONN(?:REFUSED|RESET)$/ })
+})
+
+test('Повторная навигация не продлевает работу обработчика', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { url, launch, headers } = await fixture(t)
+  assert.equal((await send(url, 'GET', '', headers)).status, 200)
+  await launch.started
+  t.mock.timers.tick(4000)
+  assert.equal((await send(url, 'GET', '', headers)).status, 200)
+  t.mock.timers.tick(1001)
   await assert.rejects(send(url, 'GET', '', headers), { code: /^ECONN(?:REFUSED|RESET)$/ })
 })
 
@@ -115,16 +131,19 @@ test('Истёкшая и отменённая ссылки освобождаю
   )
 })
 
-test('Переход из чата не загружает страницу Studio', async (t) => {
+test('Переход в новую вкладку и повторная навигация показывают одно подтверждение без HTML', async (t) => {
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
   const { launch, url } = await fixture(t, 15000)
   const page = await browser.newPage()
-  await page.setContent('<a href="' + url.href + '">Войти в Uiverse Design</a>')
-  const response = page.waitForResponse((r) => r.url() === url.href, { timeout: 5000 })
-  await page.getByRole('link').click({ noWaitAfter: true })
-  assert.equal((await response).status(), 204)
+  await page.setContent('<a target="_blank" href="' + url.href + '">Войти в Uiverse Design</a>')
+  const popup = page.waitForEvent('popup', { timeout: 5000 })
+  await page.getByRole('link').click()
+  const confirmation = await popup
   await launch.started
-  assert.equal(page.url(), 'about:blank')
-  assert.equal(await page.getByRole('link').count(), 1)
+  const text = await confirmation.locator('body').innerText()
+  assert.match(text, /^Запуск принят/)
+  assert.equal((await confirmation.reload())?.status(), 200)
+  assert.equal(await confirmation.locator('body').innerText(), text)
+  assert.equal(await confirmation.evaluate(() => document.contentType), 'text/plain')
 })

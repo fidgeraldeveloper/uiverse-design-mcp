@@ -61,7 +61,10 @@ test('аварийный выход дочернего процесса осво
   const code = [
     "import {withLock} from './dist/core.js'",
     "import {startJob} from './dist/jobs.js'",
-    "await startJob('login',ctx=>withLock('profile',async()=>{await ctx.progress('running',5);await new Promise(()=>{})})).then(j=>setTimeout(()=>process.stdout.write(j.job_id),120))",
+    'const ready = Promise.withResolvers()',
+    "const job = await startJob('login',ctx=>withLock('profile',async()=>{await ctx.progress('running',5);ready.resolve();await new Promise(()=>{})}))",
+    'await ready.promise',
+    'process.stdout.write(job.job_id)',
   ].join(';\n')
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], {
     windowsHide: true,
@@ -159,7 +162,9 @@ test('два stdio-клиента, строгие схемы, исправлен
     const b = await connect()
     try {
       assert.ok(a.protocol)
-      assert.equal(a.tools.length, 18)
+      assert.equal(a.tools.length, 20)
+      assert.ok(a.tools.some((tool) => tool.name === 'select_components'))
+      assert.ok(a.tools.some((tool) => tool.name === 'get_site_component'))
       assert.ok(a.tools.every((t) => t.annotations && t.inputSchema.additionalProperties === false))
       const call = async (client: typeof a.client, name: string, args: Record<string, unknown> = {}) => {
         const reply = await client.callTool({ name, arguments: args })
@@ -224,9 +229,17 @@ test('запись режима не превращает отмену или д
   await save()
   assert.equal(check().mode, 'custom')
   assert.equal(check().verifyEvidence, true)
+  assert.equal(check().access, undefined)
+  for (const access of ['components', 'design', 'other']) {
+    Object.assign(choice, { access })
+    await save()
+    assert.equal(check().access, access === 'other' ? undefined : access)
+  }
+  Object.assign(choice, { access: 'design' })
   choice.evidence = 'Отмена'
   await save()
   assert.equal(check().state, 'unconfirmed')
+  assert.equal(check().access, undefined)
   choice.evidence = 'Собственный дизайн'
   choice.at = '1'
   await save()

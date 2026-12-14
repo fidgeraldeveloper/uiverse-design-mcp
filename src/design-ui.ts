@@ -86,6 +86,19 @@ export async function visit(page: Page, url = gallery) {
   if (!onSite(page)) throw changed()
 }
 
+// Server-rendered badges may switch to a price once the page hydrates.
+// The word "premium" in a description and a zero price are not tier badges.
+function galleryTier(labels: string[]): Design['tier'] {
+  const free = labels.some((s) => /^free$/i.test(s))
+  const premium = labels.some(
+    (s) => /^premium$/i.test(s) || (/^\$\s*\d+(?:\.\d{2})?$/.test(s) && /[1-9]/.test(s)),
+  )
+  if (free === premium) return 'unknown'
+  if (free && labels.some((s) => /[$£€]|\b(?:paid|trial|premium|subscribe|purchase|buy)\b/i.test(s)))
+    return 'unknown'
+  return free ? 'free' : 'premium'
+}
+
 // The public gallery has h2 headings and alt="<name> cover screenshot".
 // Use the actual storage identifier; in some cards it differs from the name.
 export async function readGallery(page: Page): Promise<Catalog> {
@@ -105,7 +118,35 @@ export async function readGallery(page: Page): Promise<Catalog> {
             !/\d+\s*files?\b/i.test(parent.innerText)
           )
             parent = parent.parentElement
-          const link = h.closest('a') ?? cover.closest('a') ?? parent.querySelector('a')
+          // A separate View link can be positioned over the cover. Other
+          // links on the card can be unrelated to this design.
+          const targets = new Set(
+            [parent, ...parent.querySelectorAll('a[href]')]
+              .filter(
+                (el): el is HTMLAnchorElement =>
+                  el instanceof HTMLAnchorElement &&
+                  el.hasAttribute('href') &&
+                  (el.contains(h) ||
+                    el.contains(cover) ||
+                    el.getAttribute('aria-label')?.trim() === 'View ' + name),
+              )
+              .map((el) => el.href),
+          )
+          const labels = [
+            ...parent.querySelectorAll<HTMLElement>('span, div, small, strong, b, mark, s, del, ins'),
+          ]
+            .filter(
+              (el) =>
+                !el.closest('p,h1,h2,h3,button,[role="heading"],[role="button"]') &&
+                !el.contains(h) &&
+                !el.querySelector('p') &&
+                [...el.childNodes].some(
+                  (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+                ) &&
+                el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+            )
+            .map((el) => el.innerText.trim())
+            .filter((s) => s && s.length < 60 && !s.includes('\n'))
           const description =
             [...parent.querySelectorAll('p')]
               .map((p) => p.textContent?.trim() ?? '')
@@ -114,7 +155,8 @@ export async function readGallery(page: Page): Promise<Catalog> {
             {
               name,
               preview: cover.src,
-              source: link?.href,
+              source: targets.size === 1 ? [...targets][0] : undefined,
+              labels,
               description: description.slice(0, 600),
               metadata: parent.innerText.slice(0, 2500),
             },
@@ -134,6 +176,8 @@ export async function readGallery(page: Page): Promise<Catalog> {
       )?.[1]
     if (!id || !designIdPattern.test(id) || /https?:|@/i.test(name + description)) continue
     const amount = (type: string) => Number(new RegExp('(\\d+)\\s*' + type, 'i').exec(metadata)?.[1]) || null
+    const tier = galleryTier(card.labels)
+    const previous = cards.get(id)
     cards.set(id, {
       id,
       name,
@@ -144,7 +188,7 @@ export async function readGallery(page: Page): Promise<Catalog> {
         card.source && detail(card.source)
           ? card.source
           : (snapshot.items.find((known) => known.id === id)?.source ?? gallery),
-      tier: /\bpremium\b/i.test(metadata) ? 'premium' : /^free$/im.test(metadata) ? 'free' : 'unknown',
+      tier: previous && previous.tier !== tier ? 'unknown' : tier,
       theme: 'unknown',
       files: amount('files?'),
       logos: amount('logos?'),
@@ -178,12 +222,18 @@ export async function loadGallery(page: Page, signal: AbortSignal) {
     const result = await readGallery(page)
     if (result.items.length <= last || result.items.length === result.reportedTotal) return result
     last = result.items.length
-    await page
-      .locator('h2')
+    const covers = page.locator('img[alt$=" cover screenshot"]')
+    const count = await covers.count()
+    await covers
       .last()
       .scrollIntoViewIfNeeded({ timeout: 2000 })
       .catch(() => {})
-    await sleep(900, undefined, { signal })
+    if (result.reportedTotal && result.reportedTotal > last) {
+      await covers
+        .nth(count)
+        .waitFor({ state: 'attached', timeout: 2500 })
+        .catch(() => {})
+    } else await sleep(900, undefined, { signal })
   }
   return readGallery(page)
 }
@@ -192,23 +242,12 @@ export async function openDesign(page: Page, design: Design, signal: AbortSignal
   if (detail(design.source)) {
     await visit(page, design.source)
   } else {
-    await loadGallery(page, signal)
+    const catalog = await loadGallery(page, signal)
     // Navigate via the observed gallery card rather than guessing a system URL from a storage slug.
-    const cover = page
-      .getByAltText(design.name + ' cover screenshot', { exact: true })
-      .and(page.locator('img[src*="/design-systems/' + design.id + '/"]'))
-      .first()
-    if (!(await cover.count())) throw changed()
-    const action = await cover.evaluate((i) => i.closest('a,button')?.textContent ?? '')
-    if (/\b(buy|purchase|checkout|upgrade|unlock|pay)\b/i.test(action)) throw changed()
-    await cover.click({ timeout: pageMs }).catch(() => {
-      throw changed()
-    })
-    await page
-      .waitForURL((u) => detail(u.href), { timeout: pageMs })
-      .catch(() => {
-        throw changed()
-      })
+    const selected = catalog.items.find((item) => item.id === design.id && item.name === design.name)
+    if (!selected || !detail(selected.source)) throw changed()
+    signal.throwIfAborted()
+    await visit(page, selected.source)
   }
   if (!detail(page.url()) || !(await page.getByRole('heading', { name: design.name, exact: true }).count()))
     throw changed()
@@ -221,6 +260,46 @@ function control(scope: Page | Locator, label: RegExp) {
   return scope.locator(interactive).filter({ visible: true, hasText: label }).first()
 }
 const library = (page: Page) => control(page, /^(?:(?:my|your)\s+)?library$/i)
+
+// On the current site the account menu contains only actions. Use the visible
+// Username on the corresponding Account page, never the display name or avatar.
+async function accountUsername(page: Page) {
+  const menu = page
+    .getByRole('menu')
+    .filter({ has: control(page, /^log out$/i) })
+    .filter({ has: control(page, /^your library$/i) })
+  if ((await menu.count()) !== 1) return
+  const account = menu.locator('a').filter({ visible: true, hasText: /^account$/i })
+  const destination = gallery + 'account'
+  if (
+    (await account.count()) !== 1 ||
+    !(await account.evaluate(
+      (el, url) => el instanceof HTMLAnchorElement && !el.target && el.href === url,
+      destination,
+    ))
+  )
+    return
+  await account.click({ timeout: 3000 })
+  await page.waitForURL(destination, { timeout: pageMs })
+  const main = page
+    .getByRole('main')
+    .filter({ has: page.getByRole('heading', { level: 1, name: /^account(?: settings)?$/i }) })
+  const label = main.getByText(/^username:?$/i).filter({ visible: true })
+  await label.first().waitFor({ timeout: 3000 })
+  if ((await main.count()) !== 1 || (await label.count()) !== 1) return
+  return label.evaluate((el, url) => {
+    const value = el.nextElementSibling
+    if (
+      location.href !== url ||
+      el.parentElement?.childElementCount !== 2 ||
+      !(value instanceof HTMLElement) ||
+      value.childElementCount ||
+      !value.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    )
+      return
+    return /^@?([a-z0-9][a-z0-9._-]{0,127})$/i.exec(value.innerText.trim())?.[1]
+  }, destination)
+}
 
 // Generic visible account evidence. Never treat missing login buttons, browser storage,
 // page URL or a cookie alone as successful authentication.
@@ -251,7 +330,12 @@ export async function inspectIdentity(
     if ((await menu.count()) === 1 && (await menu.getAttribute('aria-expanded')) !== 'true') {
       await menu.click({ timeout: 1500 }).catch(() => {})
       await sleep(300)
-      return inspectIdentity(page, false)
+      const evidence = await inspectIdentity(page, false)
+      if (evidence.state !== 'unknown') return evidence
+    }
+    if (!emails.size && onSite(page)) {
+      const name = await accountUsername(page).catch(() => undefined)
+      if (name) return { state: 'authenticated', identity: 'username:' + name }
     }
   }
   return { state: 'unknown' } as const
@@ -279,8 +363,31 @@ export async function findAccess(page: Page, design: Design, source: string) {
   if (!direct && (await scoped.count()) !== 1) return undefined
   const scope = direct ? page : scoped
   const download = scope.locator(interactive).filter({ visible: true, hasText: downloadLabel })
-  if ((await download.count()) > 1) return undefined
-  if ((await download.isVisible()) && (await download.isEnabled())) return download
+  if ((await download.count()) > 1) {
+    // The full package link and the preview's generic Download button can
+    // coexist. Only accept one explicit ZIP link in the selected system section.
+    if (!direct) return undefined
+    const zip = download.filter({ hasText: /^download\s+zip$/i })
+    if ((await zip.count()) !== 1 || !(await zip.isEnabled())) return undefined
+    const matches = await zip.evaluate((el, name) => {
+      if (!(el instanceof HTMLAnchorElement) || el.origin !== location.origin || el.username || el.password)
+        return false
+      const section = el.closest('section')
+      if (!section) return false
+      const titles = [...section.querySelectorAll<HTMLElement>('h1,h2,[role="heading"]')].filter((heading) =>
+        heading.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+      )
+      return titles.length === 1 && titles[0].innerText.trim() === name
+    }, design.name)
+    return matches ? zip : undefined
+  }
+  if ((await download.isVisible()) && (await download.isEnabled())) {
+    const sameSite = await download.evaluate((el) => {
+      const link = el.closest('a')
+      return !link || (link.origin === location.origin && !link.username && !link.password)
+    })
+    return sameSite ? download : undefined
+  }
   if (await control(scope, purchaseLabel).isVisible()) throw denied()
 }
 

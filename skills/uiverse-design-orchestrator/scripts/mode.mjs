@@ -16,7 +16,8 @@ export function decision(record) {
     !Number.isFinite(Date.parse(choice.at))
   )
     return { state: 'unconfirmed' }
-  return { state: 'recorded', mode, source: choice.source, at: choice.at, verifyEvidence: true }
+  const access = ['components', 'design'].includes(choice.access) ? choice.access : undefined
+  return { state: 'recorded', mode, access, source: choice.source, at: choice.at, verifyEvidence: true }
 }
 
 if (import.meta.main) {

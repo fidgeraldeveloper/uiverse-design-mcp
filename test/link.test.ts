@@ -45,6 +45,8 @@ test('Обычный stdio-запрос сразу выдаёт одноразо
     return result
   }
   const first = await request('download_design_system', { id: 'cirrus' })
+  assert.match(first.message, /скачивания комплекта «cirrus»/)
+  assert.match(first.message, /127\.0\.0\.1.*отдельное окно.*uiverse\.io/)
   assert.equal((await request('get_job_status', { job_id: first.job_id })).login_url, first.login_url)
   const status = (await b.client.callTool({ name: 'auth_status', arguments: {} })).structuredContent as Record<
     string,
@@ -61,10 +63,12 @@ test('Обычный stdio-запрос сразу выдаёт одноразо
   assert.equal((await waitJob(first.job_id)).state, 'cancelled')
   await assert.rejects(fetch(first.login_url))
   const second = await request('get_design_system', { id: 'cirrus', verify: true })
+  assert.match(second.message, /проверки доступа к комплекту «cirrus» без скачивания/)
   assert.notEqual(first.login_url, second.login_url)
   await b.client.callTool({ name: 'auth_logout', arguments: {} })
   assert.equal((await waitJob(second.job_id)).state, 'cancelled')
   const third = await request('auth_begin', {})
+  assert.doesNotMatch(third.message, /комплект|скачивани|undefined/)
   await a.client.close()
   const closed = await waitJob(third.job_id)
   assert.ok(['interrupted', 'cancelled'].includes(closed.state))

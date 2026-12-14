@@ -1,4 +1,4 @@
 interface:
   display_name: "Uiverse Studio"
-  short_description: "Проектирование и проверка интерфейсов с Uiverse"
-  default_prompt: "Используй $uiverse-design-orchestrator для проектирования и проверки интерфейса моего приложения."
+  short_description: "Автоподбор и подключение элементов Uiverse под проект"
+  default_prompt: "Используй $uiverse-design-orchestrator, чтобы подобрать, подключить и проверить элементы Uiverse под задачи моего проекта."

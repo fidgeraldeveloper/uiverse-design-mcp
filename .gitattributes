@@ -4,3 +4,5 @@
 skills/**/*.md text eol=lf
 skills/**/*.yaml text eol=lf
 *.cmd text eol=crlf
+data/site-index.tsv text eol=lf
+licenses/opendesign-mcp-MIT.txt text eol=lf

@@ -4,14 +4,20 @@ import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcont
 import { chromium } from 'playwright'
 import { rm } from 'node:fs/promises'
 import { cli, runtime } from './install.js'
-import { version, problem, home, StudioError } from './core.js'
+import { version, problem, StudioError } from './core.js'
 import { registry } from './server.js'
 import { previewComponent } from './preview.js'
 
 export async function connect() {
-  const env: Record<string, string> = { UIVERSE_HOME: home }
+  const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(process.env))
-    if (v && /^(UIVERSE_|PLAYWRIGHT_|LOCALAPPDATA$|APPDATA$|TEMP$|TMP$|SystemRoot$)/i.test(k)) env[k] = v
+    if (
+      v &&
+      /^(UIVERSE_|PLAYWRIGHT_|LOCALAPPDATA$|APPDATA$|XDG_DATA_HOME$|ProgramFiles$|TEMP$|TMP$|SystemRoot$)/i.test(
+        k,
+      )
+    )
+      env[k] = v
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [cli, 'serve'],

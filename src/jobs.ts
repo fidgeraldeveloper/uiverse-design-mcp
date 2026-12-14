@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { createLaunch, type Operation } from './launch.js'
 import {
   home,
+  useNativeChrome,
   setting,
   withLock,
   lockBusy,
@@ -16,7 +17,7 @@ import {
   type JobContext,
 } from './core.js'
 
-type Kind = Operation | 'galaxy' | 'design' | 'import'
+type Kind = Operation | 'galaxy' | 'site' | 'design' | 'import'
 export type ZipRequest = {
   status: 'awaiting_zip'
   requested_id: string
@@ -151,8 +152,16 @@ export async function startJob(
         job.requested_id = auto.requested_id
         job.login_url = launch.login_url
         job.expires_at = launch.expires_at
+        const purpose =
+          kind === 'download'
+            ? 'Вход нужен для скачивания комплекта «' + auto.requested_id + '». Покупок не будет.'
+            : kind === 'verify'
+              ? 'Вход нужен для проверки доступа к комплекту «' + auto.requested_id + '» без скачивания.'
+              : 'Подтвердите вход в Uiverse Design.'
         job.message =
-          'Откройте ссылку на компьютере с Codex. Войдите в Uiverse. Продолжение и результат появятся в этом чате.'
+          purpose +
+          ' Ссылка на 127.0.0.1 запускает отдельное окно с uiverse.io на этом компьютере. Входите только на сайте Uiverse или у выбранного провайдера.' +
+          (useNativeChrome ? ' После входа закройте отдельное окно Chrome, чтобы продолжить.' : '')
         await save(job)
         ready.resolve({ ...job })
         await launch.started
@@ -160,7 +169,7 @@ export async function startJob(
         signal.throwIfAborted()
         launched = true
       } finally {
-        launch.close()
+        if (!launched) launch.close()
         clearRequest(job)
       }
       job.message = 'Открываю Uiverse в отдельном профиле Studio.'

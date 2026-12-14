@@ -13,7 +13,7 @@ const root = join(home, 'galaxy'),
 const git = promisify(execFile)
 const timeout = setting('UIVERSE_GIT_TIMEOUT_MS', 120_000, 1000, 600_000)
 const maxBytes = setting('UIVERSE_GALAXY_BYTES', 100 * 1024 * 1024, 1024, 500 * 1024 * 1024)
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFKC')
@@ -110,6 +110,9 @@ function validEntry(raw: string, id: string) {
   const entry = parseComponent(id, raw)
   if (!entry) return
   const { html, css, ...info } = entry
+  return { data: { ...info, hash: sha(raw) }, body: componentWords(html, css) }
+}
+export function componentWords(html: string, css: string) {
   const words = (
     html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]{1,2048}>/g, ' ') +
     ' ' +
@@ -117,7 +120,7 @@ function validEntry(raw: string, id: string) {
     ' ' +
     [...css.matchAll(/(?:^|\s)\.([\w-]+)/g)].map((m) => m[1]).join(' ')
   ).slice(0, 2000)
-  return { data: { ...info, hash: sha(raw) }, body: norm(words) }
+  return norm(words)
 }
 async function build(dir: string, commit: string, ctx: JobContext) {
   const tree = await git('git', ['ls-tree', '-rlz', commit], {
@@ -275,6 +278,12 @@ function card(e: Entry, m: Meta) {
     license: 'MIT',
     licenseUrl: repo + '/blob/' + m.commit + '/LICENSE',
     sourceUrl: repo + '/blob/' + m.commit + '/' + e.id + '.html',
+    siteUrl:
+      e.author !== 'unknown' &&
+      /^[a-z0-9][a-z0-9_-]{0,62}$/i.test(e.author) &&
+      /^[a-z0-9]+-[a-z0-9]+-\d+$/.test(e.name)
+        ? 'https://uiverse.io/' + e.author + '/' + e.name
+        : null,
     preview: { tool: 'get_preview', component_id: e.id },
   }
 }
@@ -331,16 +340,7 @@ export type Search = {
   limit?: number
   offset?: number
 }
-export async function searchComponents({
-  query = '',
-  category,
-  author,
-  tag,
-  technology,
-  limit = 10,
-  offset = 0,
-}: Search) {
-  const m = await active()
+function index(m: Meta) {
   if (loaded?.file !== m.file) {
     const rows = database(m, (db) => db.prepare('SELECT summary,words FROM components ORDER BY id').all())
     loaded = {
@@ -355,20 +355,26 @@ export async function searchComponents({
       }),
     }
   }
+  return loaded.rows
+}
+export async function galaxyKeys() {
+  const m = await metadata()
+  return new Set(m ? index(m).map(({ data }) => data.author.toLowerCase() + '/' + data.name) : [])
+}
+export function matchScore({ query = '', category, author, tag, technology }: Search) {
   const terms = norm(query)
     .split(' ')
     .filter((x) => x && !['с', 'для', 'и', 'на', 'в'].includes(x))
     .map(variants)
   const categories = category ? variants(norm(category)) : null
-  const matches: { e: Entry; score: number }[] = []
-  for (const { data: e, description, body } of loaded.rows) {
+  return (e: Pick<Entry, 'category' | 'author' | 'technology' | 'tags'>, description: string, body: string) => {
     if (
       (categories && !categories.some((x) => norm(e.category) === x || norm(e.category).startsWith(x))) ||
       (author && e.author.toLowerCase() !== author.toLowerCase()) ||
       (technology && e.technology !== technology) ||
       (tag && !e.tags.includes(tag.toLowerCase()))
     )
-      continue
+      return -1
     let score = 0
     for (const words of terms) {
       const weight = words.some((w) => e.tags.includes(w))
@@ -384,6 +390,16 @@ export async function searchComponents({
       }
       score += weight
     }
+    return score
+  }
+}
+export async function searchComponents(filters: Search) {
+  const m = await active()
+  const { offset = 0, limit = 10 } = filters
+  const scoreOf = matchScore(filters)
+  const matches: { e: Entry; score: number }[] = []
+  for (const { data: e, description, body } of index(m)) {
+    const score = scoreOf(e, description, body)
     if (score >= 0) matches.push({ e, score })
   }
   matches.sort((a, b) => b.score - a.score)
@@ -393,6 +409,35 @@ export async function searchComponents({
     nextOffset: offset + limit < matches.length ? offset + limit : null,
     items: matches.slice(offset, offset + limit).map((x) => card(x.e, m)),
   }
+}
+// Read just the requested categories from one pinned revision. The selector
+// needs the actual markup, including controls that are not mentioned in tags.
+export async function selectionPool(categories: Set<string>, technology?: string) {
+  const m = await active()
+  return database(m, (db) => {
+    const components = []
+    const source = db.prepare('SELECT id,raw,summary FROM components WHERE id GLOB ? ORDER BY id')
+    for (const category of categories) {
+      for (const row of source.iterate(category + '/*')) {
+        const data = JSON.parse(String(row.summary)) as Entry
+        if (technology && data.technology !== technology) continue
+        const raw = String(row.raw)
+        const parsed = parseComponent(String(row.id), raw)
+        if (!parsed || parsed.technology === 'unknown') continue
+        const { html, css, ...info } = parsed
+        const entry = { ...info, hash: sha(raw) }
+        if (JSON.stringify(entry) !== row.summary)
+          throw new StudioError(
+            'CACHE_CORRUPT',
+            'Исходник не совпадает с индексом.',
+            true,
+            'Запустите sync galaxy.',
+          )
+        components.push({ card: card(entry, m), html, css })
+      }
+    }
+    return { commit: m.commit, total: m.total, components }
+  })
 }
 export async function getComponent(id: string) {
   const m = await active()

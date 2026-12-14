@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "data",
     "skills",
     "docs",
     "licenses",
@@ -25,6 +26,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
     "check:codex": "node scripts/check-codex.mjs",
+    "check:site-index": "node scripts/update-site-index.mjs --check",
     "check:account": "node scripts/check-account.mjs",
     "lint": "prettier --check src test scripts setup.mjs skills/uiverse-design-orchestrator/scripts",
     "check:demo": "node demo/verify.mjs && node demo/verify-studio.mjs",

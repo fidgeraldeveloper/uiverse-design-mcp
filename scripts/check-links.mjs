@@ -70,11 +70,14 @@ try {
           const local = await browser.newPage()
           await local.setContent('<a href="' + launch.login_url + '">Войти в Uiverse Design</a>')
           const response = local.waitForResponse((r) => r.url() === launch.login_url, { timeout: 5000 })
-          await local.getByRole('link').click({ noWaitAfter: true })
-          assert.equal((await response).status(), 204)
+          await local.getByRole('link').click()
+          assert.equal((await response).status(), 200)
           await launch.started
-          assert.equal(local.url(), 'about:blank')
-          assert.equal(await local.getByRole('link').count(), 1)
+          const text = await local.locator('body').innerText()
+          assert.match(text, /^Запуск принят/)
+          assert.equal((await local.reload())?.status(), 200)
+          assert.equal(await local.locator('body').innerText(), text)
+          assert.equal(await local.evaluate(() => document.contentType), 'text/plain')
         } finally {
           launch.close()
         }
@@ -83,7 +86,8 @@ try {
             engine: name,
             version: browser.version(),
             publicLinks: links.length,
-            codexLinkStatus: 204,
+            codexLinkStatus: 200,
+            reloadConfirmed: true,
             studioPage: false,
           }),
         )

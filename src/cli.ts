@@ -6,6 +6,7 @@ import { startJob, cancelJob, waitJob } from './jobs.js'
 import { setup } from './install.js'
 import { doctor } from './doctor.js'
 import { clearGalaxy } from './galaxy.js'
+import { clearSite } from './component-catalog.js'
 import { getAccountId } from './design.js'
 import { importPack, packSummary, purgePack } from './packs.js'
 import { invoke, registry, serve } from './server.js'
@@ -24,12 +25,12 @@ function help() {
         'login --managed         Вход в отдельном профиле Studio по явному запросу',
         'status --verify --managed [--visible]   Проверить выделенный профиль',
         'status [--verify]       Состояние, с --verify проверить сессию на сайте',
-        'sync [galaxy|design]    Обновить источник, по умолчанию Galaxy',
+        'sync [galaxy|site|design] Обновить источник, по умолчанию Galaxy',
         'import <путь>           Скопировать в кеш локальный ZIP или папку',
         'download <id>           Получить пакет автоматически или из проверенного кеша',
         'login [id] --link | download <id> --link   Только для ручного получения ZIP',
-        'search "<запрос>"       Найти элементы Galaxy',
-        'clear galaxy|previews   Удалить выбранный кеш',
+        'search "<запрос>"       Найти исходники и карточки Uiverse',
+        'clear galaxy|site|previews   Удалить выбранный кеш',
         'clear pack <pack-id>    Удалить одну копию из кеша',
         'tools                   Список инструментов и схем',
         'call <имя> [JSON]       Запустить инструмент локально',
@@ -39,6 +40,7 @@ function help() {
 }
 async function clear() {
   if (arg === 'galaxy') return clearGalaxy()
+  if (arg === 'site') return clearSite()
   if (arg === 'pack' && value && /^pack-[a-f0-9]{64}$/.test(value))
     return purgePack(value, await getAccountId())
   if (arg === 'previews') {

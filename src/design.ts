@@ -3,7 +3,18 @@ import { join } from 'node:path'
 import { lstat, mkdtemp, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { home, lockBusy, readJson, sha, StudioError, withLock, writeJson, type JobContext } from './core.js'
+import {
+  home,
+  lockBusy,
+  readJson,
+  sha,
+  StudioError,
+  useNativeChrome,
+  withLock,
+  writeJson,
+  type JobContext,
+} from './core.js'
+import { chromeExecutable, nativeLogin } from './native-login.js'
 import { getPack, importPack, listPacks, packSummary } from './packs.js'
 import { designIdPattern, snapshot, type Catalog, type Design } from './design-snapshot.js'
 import {
@@ -26,7 +37,12 @@ const authFile = join(home, 'auth.json')
 const profile = join(home, 'profile')
 const now = () => new Date().toISOString()
 const catalog = () => readJson<Catalog>(catalogFile, snapshot)
-const lockProfile = <T>(run: () => Promise<T>) => withLock('profile', run)
+const lockProfile = <T>(run: () => Promise<T>) =>
+  withLock('profile', async () => {
+    if (useNativeChrome && (await lockBusy('native-window')))
+      throw new StudioError('PROFILE_BUSY', 'Сначала закройте отдельное окно входа Chrome.', true)
+    return run()
+  })
 type Session = {
   status: 'signed_out' | 'authenticated' | 'login_pending' | 'expired' | 'action_required' | 'error'
   verifiedAt?: string
@@ -67,7 +83,7 @@ const actionNeeded = () =>
     'ACTION_REQUIRED',
     'Не подтверждён аккаунт Uiverse Design.',
     true,
-    'Запустите login --managed, войдите на сайте и откройте меню аккаунта, где указан адрес профиля.',
+    'Войдите на сайте Uiverse и проверьте, что через меню аккаунта доступна страница Account.',
   )
 
 async function withPage<T>(
@@ -89,6 +105,9 @@ async function withPage<T>(
     }
     context = await chromium.launchPersistentContext(persistent ? profile : '', {
       ...options,
+      ...(persistent && useNativeChrome
+        ? { channel: 'chrome', executablePath: await chromeExecutable(), headless: false }
+        : {}),
       acceptDownloads: persistent,
       viewport: { width: 1360, height: 900 },
     })
@@ -192,7 +211,7 @@ async function verify(page: Page, ctx?: JobContext) {
       ))
         throw e
     }
-    if (!identity && ctx) identity = await login(page, ctx, prior)
+    if (!identity && ctx && !useNativeChrome) identity = await login(page, ctx, prior)
     ctx?.signal.throwIfAborted()
     if (!identity)
       return save({
@@ -241,10 +260,31 @@ export async function authStatus(live = false, visible = false) {
   )
 }
 
-export function authBegin(ctx: JobContext) {
+async function signInChrome(ctx: JobContext, source?: string) {
+  const prior = await read()
+  await save({ ...prior, epoch: randomUUID(), status: 'login_pending', issue: undefined })
+  try {
+    await nativeLogin(ctx, profile, loginMs, source)
+  } catch (error) {
+    await save({
+      ...prior,
+      epoch: randomUUID(),
+      status: 'action_required',
+      issue: ctx.signal.aborted ? 'CANCELLED' : safeError(error).code,
+    })
+    throw error
+  }
+}
+
+export function authBegin(ctx: JobContext, source?: string) {
   return lockProfile(async () => {
     await ctx.progress('Открываю отдельный профиль Uiverse Design.', 5)
-    return withPage(true, true, ctx.signal, async (page) => report(await verify(page, ctx), true))
+    if (useNativeChrome) await signInChrome(ctx, source)
+    return withPage(true, true, ctx.signal, async (page) => {
+      const session = await verify(page, useNativeChrome ? undefined : ctx)
+      if (session.status !== 'authenticated') throw expired()
+      return report(session, true)
+    })
   })
 }
 
@@ -347,18 +387,24 @@ async function cached(item: Design) {
   return pack ? getPack(pack.id, accountId) : undefined
 }
 
-// With an existing session, Codex works without a visible window. Only a
-// necessary, user-activated sign-in runs in a headed context. Callers hold the
-// profile lock throughout a retry so an operation cannot cross account boundaries.
-async function withSession<T>(ctx: JobContext, use: (page: Page, session: Session) => Promise<T>) {
+// Callers hold the profile lock throughout a retry so an operation cannot
+// cross account boundaries. Native sign-in always finishes before automation.
+async function withSession<T>(
+  ctx: JobContext,
+  source: string,
+  use: (page: Page, session: Session) => Promise<T>,
+) {
   const prior = await read()
   let expected = prior.status === 'authenticated' ? prior.accountId : undefined
-  let visible = !ctx.requestLogin || prior.status !== 'authenticated'
+  let visible = (!ctx.requestLogin && !useNativeChrome) || prior.status !== 'authenticated'
   for (let attempt = 0; ; attempt++) {
-    if (visible) await ctx.requestLogin?.()
+    if (visible) {
+      await ctx.requestLogin?.()
+      if (useNativeChrome) await signInChrome(ctx, source)
+    }
     try {
       return await withPage(true, visible, ctx.signal, async (page) => {
-        const session = await verify(page, visible ? ctx : undefined)
+        const session = await verify(page, visible && !useNativeChrome ? ctx : undefined)
         if (session.status !== 'authenticated' || !session.accountId) throw expired()
         if (expected && expected !== session.accountId) throw switched()
         expected = session.accountId
@@ -372,7 +418,7 @@ async function withSession<T>(ctx: JobContext, use: (page: Page, session: Sessio
         throw error
       const current = await read()
       await save({ ...current, status: 'expired', epoch: randomUUID(), issue: error.code })
-      if (attempt) throw error
+      if (attempt || (visible && useNativeChrome)) throw error
       await ctx.progress('Uiverse требует повторного входа.', 15)
       visible = true
     }
@@ -388,7 +434,7 @@ async function checkAccess(item: Design, visible: boolean, ctx?: JobContext) {
   }
   return lockProfile(() =>
     ctx
-      ? withSession(ctx, inspect)
+      ? withSession(ctx, item.source, inspect)
       : withPage(true, visible, signal, async (page) => {
           const auth = await verify(page)
           if (!auth.accountId || auth.status !== 'authenticated') throw expired()
@@ -465,6 +511,6 @@ export async function downloadDesign(id: string, ctx: JobContext, refresh = fals
   return lockProfile(async () => {
     const pack = refresh ? undefined : await cached(item)
     if (pack) return { ...packSummary(pack), reused: true, access: 'unknown' }
-    return withSession(ctx, (page, session) => acquire(page, item, ctx, session))
+    return withSession(ctx, item.source, (page, session) => acquire(page, item, ctx, session))
   })
 }

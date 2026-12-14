@@ -20,19 +20,17 @@ export async function createLaunch({ signal, timeoutMs }: { signal: AbortSignal;
   // A cancellation can arrive while a caller is still persisting the job.
   void waiting.promise.catch(() => {})
   let host = ''
-  let pending = true
+  let state: 'waiting' | 'accepted' | 'closed' = 'waiting'
   let timer: ReturnType<typeof setTimeout>
   let deadline = 0
   const stop = (reason?: unknown) => {
-    if (!pending) return
-    pending = false
+    if (state === 'closed') return
+    state = 'closed'
     clearTimeout(timer)
     signal.removeEventListener('abort', cancel)
     server.close()
-    if (reason !== undefined) {
-      server.closeAllConnections()
-      waiting.reject(reason)
-    } else waiting.resolve()
+    server.closeAllConnections()
+    if (reason !== undefined) waiting.reject(reason)
   }
   const cancel = () => stop(signal.reason ?? new StudioError('CANCELLED', 'Запуск отменён.'))
   const timeout = () =>
@@ -47,19 +45,18 @@ export async function createLaunch({ signal, timeoutMs }: { signal: AbortSignal;
   const server = createServer(
     { maxHeaderSize: 8192, headersTimeout: 5000, requestTimeout: 5000, connectionsCheckingInterval: 1000 },
     (req, res) => {
-      // Codex owns the UI. A browser navigation consumes the one-time link,
-      // and the empty response keeps the current document intact.
-      const reply = (status: number) =>
+      const reply = (status: number, body = '') =>
         res
           .writeHead(status, {
             Connection: 'close',
+            'Content-Type': 'text/plain; charset=utf-8',
             'Cache-Control': 'no-store',
             'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
             'Referrer-Policy': 'no-referrer',
             'X-Content-Type-Options': 'nosniff',
           })
-          .end()
-      if (!pending || Date.now() >= deadline) return reply(410)
+          .end(body)
+      if (state === 'closed' || Date.now() >= deadline) return reply(410)
       if (!host || req.headers.host !== host || req.socket.remoteAddress !== '127.0.0.1') return reply(403)
       if (req.url !== path) return reply(404)
       if (req.method !== 'GET') return reply(405)
@@ -78,8 +75,16 @@ export async function createLaunch({ signal, timeoutMs }: { signal: AbortSignal;
         (h['content-length'] ?? '0') !== '0'
       )
         return reply(403)
-      reply(204)
-      stop()
+      // Some embedded browsers repeat a navigation. Acknowledge it briefly
+      // without rearming the operation or extending the retry window.
+      reply(200, 'Запуск принят. Войдите в Uiverse в отдельном окне. Эту вкладку можно закрыть.')
+      if (state === 'accepted') return
+      state = 'accepted'
+      clearTimeout(timer)
+      deadline = Date.now() + 5000
+      timer = setTimeout(stop, 5000).unref()
+      server.unref()
+      waiting.resolve()
     },
   )
   server.maxConnections = 12

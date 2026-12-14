@@ -40,7 +40,11 @@ const base =
     : process.platform === 'darwin'
       ? join(homedir(), 'Library', 'Application Support')
       : process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share')
-export const home = process.env.UIVERSE_HOME || join(base, 'Uiverse Studio')
+// Chrome and bundled Chromium must never open the same user data directory.
+export const useNativeChrome = process.env.UIVERSE_NATIVE_LOGIN === 'chrome'
+export const home = useNativeChrome
+  ? join(process.env.UIVERSE_HOME || base, 'Uiverse Studio Native')
+  : process.env.UIVERSE_HOME || join(base, 'Uiverse Studio')
 let ready: Promise<void> | undefined
 export function prepare() {
   return (ready ??= init().catch((e) => {
